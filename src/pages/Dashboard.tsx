@@ -1,0 +1,684 @@
+import type { ElementType } from "react";
+
+import {
+  AreaChart,
+  Area,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  PieChart,
+  Pie,
+  Cell,
+} from "recharts";
+
+import {
+  Wallet,
+  ShoppingCart,
+  Users,
+  TrendingUp,
+  MoreVertical,
+  Plus,
+  ArrowUpRight,
+  Package,
+  MapPin,
+  ClipboardList,
+  ChevronDown,
+  Headphones,
+  Watch,
+  Footprints,
+  Glasses,
+} from "lucide-react";
+
+const revenueData = [
+  { day: "01 Dec", revenue: 1200 },
+  { day: "05 Dec", revenue: 3800 },
+  { day: "10 Dec", revenue: 2900 },
+  { day: "15 Dec", revenue: 6200 },
+  { day: "20 Dec", revenue: 5100 },
+  { day: "25 Dec", revenue: 6800 },
+  { day: "30 Dec", revenue: 5900 },
+  { day: "31 Dec", revenue: 8500 },
+];
+
+const categoryData = [
+  { name: "Electronics", value: 38, color: "#f59e0b" },
+  { name: "Fashion", value: 24, color: "#fbbf24" },
+  { name: "Home & Living", value: 18, color: "#18181b" },
+  { name: "Beauty", value: 12, color: "#d4d4d8" },
+  { name: "Others", value: 8, color: "#e4e4e7" },
+];
+
+const products = [
+  {
+    name: "Wireless Headphones",
+    orders: "1,245",
+    revenue: "GH₵24,900",
+    growth: "+12%",
+    icon: Headphones,
+  },
+  {
+    name: "Smart Watch",
+    orders: "980",
+    revenue: "GH₵19,600",
+    growth: "+8%",
+    icon: Watch,
+  },
+  {
+    name: "Running Shoes",
+    orders: "764",
+    revenue: "GH₵15,280",
+    growth: "+5%",
+    icon: Footprints,
+  },
+  {
+    name: "Sunglasses",
+    orders: "620",
+    revenue: "GH₵12,400",
+    growth: "+3%",
+    icon: Glasses,
+  },
+];
+
+const orders = [
+  {
+    name: "Eric Mills",
+    id: "#12345",
+    amount: "GH₵120.00",
+    status: "Completed",
+    initials: "EM",
+    color: "bg-amber-100 text-amber-800",
+  },
+  {
+    name: "Ursula Aseye",
+    id: "#12344",
+    amount: "GH₵89.00",
+    status: "Processing",
+    initials: "UA",
+    color: "bg-orange-100 text-orange-700",
+  },
+  {
+    name: "Nana Kweku",
+    id: "#12343",
+    amount: "GH₵250.00",
+    status: "Completed",
+    initials: "NK",
+    color: "bg-rose-100 text-rose-700",
+  },
+  {
+    name: "Asante Richardda",
+    id: "#12342",
+    amount: "GH₵65.00",
+    status: "Pending",
+    initials: "AR",
+    color: "bg-pink-100 text-pink-700",
+  },
+];
+
+const stats = [
+  {
+    title: "Total Revenue",
+    value: "GH₵84,320",
+    change: "+12.5%",
+    description: "from last month",
+    icon: Wallet,
+    dark: true,
+  },
+  {
+    title: "Total Orders",
+    value: "2,568",
+    change: "+8.4%",
+    description: "from last month",
+    icon: ShoppingCart,
+  },
+  {
+    title: "New Customers",
+    value: "1,245",
+    change: "+16.2%",
+    description: "from last month",
+    icon: Users,
+  },
+  {
+    title: "Conversion Rate",
+    value: "3.6%",
+    change: "+0.8%",
+    description: "from last month",
+    icon: TrendingUp,
+  },
+];
+
+function SectionTitle({
+  icon: Icon,
+  title,
+  action,
+}: {
+  icon: React.ElementType;
+  title: string;
+  action?: string;
+}) {
+  return (
+    <div className="mb-5 flex items-center justify-between">
+      <div className="flex items-center gap-2">
+        <Icon size={17} className="text-slate-700" />
+        <h3 className="text-sm font-semibold text-slate-800">{title}</h3>
+      </div>
+
+      {action && (
+        <button className="flex items-center gap-1 text-xs font-medium text-slate-500 transition hover:text-amber-600">
+          {action}
+          <ArrowUpRight size={13} />
+        </button>
+      )}
+    </div>
+  );
+}
+
+export default function Dashboard() {
+  return (
+    <div className="space-y-5">
+
+      {/* Dashboard Heading */}
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+            Sales Dashboard
+          </h1>
+          <p className="mt-1 text-xs text-slate-500">
+            Track your business performance and growth in real time.
+          </p>
+        </div>
+
+        <button className="flex items-center justify-center gap-2 rounded-xl bg-[#18181b] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#27272a]">
+          <Plus size={17} />
+          Generate Report
+        </button>
+      </div>
+
+      {/* Statistics Cards */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {stats.map((stat, index) => {
+          const Icon = stat.icon;
+          const sparkLinePath =
+            "M2 37 C12 34, 18 22, 28 24 C38 26, 44 34, 54 25 C64 16, 72 24, 82 12 C88 6, 94 4, 98 3";
+          const sparkAreaPath = `${sparkLinePath} L98 45 L2 45 Z`;
+          const strokeColor = stat.dark ? "#f59e0b" : "#ea8c3a";
+
+          return (
+            <div
+              key={stat.title}
+              className={`group relative overflow-hidden rounded-2xl border p-5 transition hover:-translate-y-1 hover:shadow-md ${
+                stat.dark
+                  ? "border-[#26262a] bg-[#17171a] text-white"
+                  : "border-zinc-200/70 bg-[#fafafa] text-zinc-900 shadow-sm"
+              }`}
+            >
+              <div className="flex items-center justify-between">
+                <div
+                  className={`rounded-xl p-2.5 ${
+                    stat.dark
+                      ? "bg-amber-500/15 text-amber-400"
+                      : "bg-amber-100/70 text-amber-500"
+                  }`}
+                >
+                  <Icon size={19} />
+                </div>
+
+                <button
+                  className={
+                    stat.dark
+                      ? "text-zinc-400 hover:text-white"
+                      : "text-zinc-400 hover:text-zinc-700"
+                  }
+                >
+                  <MoreVertical size={18} />
+                </button>
+              </div>
+
+              <div className="relative z-10 mt-5">
+                <p
+                  className={`text-xs ${
+                    stat.dark ? "text-zinc-400" : "text-zinc-500"
+                  }`}
+                >
+                  {stat.title}
+                </p>
+
+                <h2 className="mt-1 text-2xl font-bold tracking-tight">
+                  {stat.value}
+                </h2>
+              </div>
+
+              <div className="relative z-10 mt-3 flex items-center gap-1.5">
+                <TrendingUp
+                  size={13}
+                  className="text-emerald-500"
+                />
+                <span className="text-[11px] font-semibold text-emerald-500">
+                  {stat.change}
+                </span>
+                <span
+                  className={`text-[10px] ${
+                    stat.dark ? "text-zinc-400" : "text-zinc-400"
+                  }`}
+                >
+                  {stat.description}
+                </span>
+              </div>
+
+              {/* Decorative mini chart with area shadow */}
+              <svg
+                className="pointer-events-none absolute bottom-6 right-3 h-12 w-24"
+                viewBox="0 0 100 45"
+                fill="none"
+              >
+                <defs>
+                  <linearGradient
+                    id={`cardSparkGradient-${index}`}
+                    x1="0"
+                    y1="0"
+                    x2="0"
+                    y2="1"
+                  >
+                    <stop
+                      offset="0%"
+                      stopColor={strokeColor}
+                      stopOpacity={stat.dark ? 0.35 : 0.25}
+                    />
+                    <stop
+                      offset="100%"
+                      stopColor={strokeColor}
+                      stopOpacity={0}
+                    />
+                  </linearGradient>
+                </defs>
+                <path
+                  d={sparkAreaPath}
+                  fill={`url(#cardSparkGradient-${index})`}
+                />
+                <path
+                  d={sparkLinePath}
+                  stroke={strokeColor}
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Revenue Chart and Category Chart */}
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1.55fr_1fr]">
+
+        {/* Revenue Overview */}
+        <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <SectionTitle
+              icon={TrendingUp}
+              title="Revenue Overview"
+            />
+
+            <div className="flex items-center gap-2">
+              <div className="flex rounded-full bg-zinc-100 p-1">
+                <button className="rounded-full bg-[#18181b] px-4 py-1.5 text-[11px] font-semibold text-white">
+                  Revenue
+                </button>
+                <button className="rounded-full px-4 py-1.5 text-[11px] text-zinc-500 hover:text-zinc-900">
+                  Orders
+                </button>
+              </div>
+
+              <button className="flex items-center gap-2 rounded-full border border-slate-200 px-3 py-2 text-[11px] text-slate-600">
+                This month
+                <ChevronDown size={13} />
+              </button>
+            </div>
+          </div>
+
+          <p className="-mt-3 mb-4 text-[10px] text-slate-400">
+            Total revenue and orders from 01 Dec - 31 Dec 2026
+          </p>
+
+          <div className="h-[230px] w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart
+                data={revenueData}
+                margin={{ top: 20, right: 10, left: -20, bottom: 0 }}
+              >
+                <defs>
+                  <linearGradient
+                    id="revenueGradient"
+                    x1="0"
+                    y1="0"
+                    x2="0"
+                    y2="1"
+                  >
+                    <stop
+                      offset="0%"
+                      stopColor="#f59e0b"
+                      stopOpacity={0.25}
+                    />
+                    <stop
+                      offset="95%"
+                      stopColor="#f59e0b"
+                      stopOpacity={0}
+                    />
+                  </linearGradient>
+                </defs>
+
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  vertical={false}
+                  stroke="#f1f5f9"
+                />
+
+                <XAxis
+                  dataKey="day"
+                  tick={{ fontSize: 10, fill: "#94a3b8" }}
+                  axisLine={false}
+                  tickLine={false}
+                />
+
+                <YAxis
+                  tick={{ fontSize: 10, fill: "#94a3b8" }}
+                  axisLine={false}
+                  tickLine={false}
+                  tickFormatter={(value) => `₵${value / 1000}k`}
+                />
+
+                <Tooltip
+                  formatter={(value) => [
+                    `GH₵${Number(value).toLocaleString()}`,
+                    "Revenue",
+                  ]}
+                  contentStyle={{
+                    borderRadius: "10px",
+                    border: "none",
+                    backgroundColor: "#18181b",
+                    color: "#fff",
+                    fontSize: "12px",
+                  }}
+                  itemStyle={{ color: "#fff" }}
+                  labelStyle={{ color: "#a1a1aa" }}
+                />
+
+                <Area
+                  type="monotone"
+                  dataKey="revenue"
+                  stroke="#e59e1b"
+                  strokeWidth={2.5}
+                  fill="url(#revenueGradient)"
+                  activeDot={{
+                    r: 5,
+                    fill: "#e59e1b",
+                    stroke: "#fff",
+                    strokeWidth: 2,
+                  }}
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        {/* Sales by Category */}
+        <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
+          <div className="flex items-center justify-between">
+            <SectionTitle
+              icon={ShoppingCart}
+              title="Sales by Category"
+            />
+
+            <button className="mb-5 flex items-center gap-1 rounded-full border border-slate-200 px-3 py-2 text-[11px] text-slate-600">
+              This month
+              <ChevronDown size={13} />
+            </button>
+          </div>
+
+          <div className="flex flex-col items-center justify-center gap-5 sm:flex-row">
+            <div className="relative h-[170px] w-[170px] shrink-0">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={categoryData}
+                    dataKey="value"
+                    nameKey="name"
+                    innerRadius={48}
+                    outerRadius={76}
+                    paddingAngle={3}
+                    stroke="none"
+                  >
+                    {categoryData.map((entry) => (
+                      <Cell
+                        key={entry.name}
+                        fill={entry.color}
+                      />
+                    ))}
+                  </Pie>
+                  <Tooltip
+                    formatter={(value) => [`${value}%`, "Sales"]}
+                  />
+                </PieChart>
+              </ResponsiveContainer>
+
+              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+                <span className="text-xl font-bold text-slate-900">
+                  GH₵84.3k
+                </span>
+                <span className="text-[10px] text-slate-400">
+                  Total Sales
+                </span>
+              </div>
+            </div>
+
+            <div className="w-full space-y-3">
+              {categoryData.map((category) => (
+                <div
+                  key={category.name}
+                  className="flex items-center justify-between gap-2 text-xs"
+                >
+                  <div className="flex items-center gap-2">
+                    <span
+                      className="h-2.5 w-2.5 rounded-full"
+                      style={{ backgroundColor: category.color }}
+                    />
+                    <span className="text-slate-600">
+                      {category.name}
+                    </span>
+                  </div>
+                  <span className="font-medium text-slate-700">
+                    {category.value}%
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Bottom Dashboard Sections */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-[1.25fr_1fr_0.95fr]">
+
+        {/* Top Selling Products */}
+        <div className="overflow-hidden rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
+          <SectionTitle
+            icon={Package}
+            title="Top Selling Products"
+            action="View All"
+          />
+
+          <div className="grid grid-cols-[minmax(0,1fr)_55px_85px_45px] gap-2 border-b border-slate-100 pb-3 text-[10px] text-slate-400">
+            <span>Product</span>
+            <span>Orders</span>
+            <span>Revenue</span>
+            <span>Growth</span>
+          </div>
+
+          <div className="divide-y divide-slate-50">
+            {products.map((product) => {
+              const Icon = product.icon;
+
+              return (
+                <div
+                  key={product.name}
+                  className="grid grid-cols-[minmax(0,1fr)_55px_85px_45px] items-center gap-2 py-4"
+                >
+                  <div className="flex min-w-0 items-center gap-2">
+                    <div className="rounded-lg bg-zinc-100 p-2 text-zinc-700">
+                      <Icon size={15} />
+                    </div>
+                    <span className="truncate text-[11px] font-medium text-slate-700">
+                      {product.name}
+                    </span>
+                  </div>
+
+                  <span className="text-[10px] text-slate-600">
+                    {product.orders}
+                  </span>
+
+                  <span className="text-[10px] text-slate-600">
+                    {product.revenue}
+                  </span>
+
+                  <span className="text-[10px] font-semibold text-emerald-600">
+                    {product.growth}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Recent Orders */}
+        <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
+          <SectionTitle
+            icon={ClipboardList}
+            title="Recent Orders"
+            action="View All"
+          />
+
+          <div className="space-y-4">
+            {orders.map((order) => (
+              <div
+                key={order.id}
+                className="flex items-center justify-between gap-2"
+              >
+                <div className="flex min-w-0 items-center gap-2">
+                  <div
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold ${order.color}`}
+                  >
+                    {order.initials}
+                  </div>
+
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-medium text-slate-800">
+                      {order.name}
+                    </p>
+                    <p className="text-[10px] text-slate-400">
+                      {order.id}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="shrink-0 text-right">
+                  <p className="mb-1 text-xs font-medium text-slate-800">
+                    {order.amount}
+                  </p>
+
+                  <span
+                    className={`rounded-full px-2 py-1 text-[9px] font-medium ${
+                      order.status === "Completed"
+                        ? "bg-emerald-50 text-emerald-600"
+                        : order.status === "Processing"
+                        ? "bg-blue-50 text-blue-600"
+                        : "bg-orange-50 text-orange-600"
+                    }`}
+                  >
+                    {order.status}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Customers by Location */}
+        <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm lg:col-span-2 xl:col-span-1">
+          <div className="flex items-center justify-between">
+            <SectionTitle
+              icon={MapPin}
+              title="Customers by Location"
+            />
+
+            <button className="mb-5 flex items-center gap-1 rounded-full border border-slate-200 px-3 py-2 text-[11px] text-slate-600">
+              This month
+              <ChevronDown size={13} />
+            </button>
+          </div>
+
+          <div className="relative flex h-[190px] items-center justify-center overflow-hidden rounded-xl bg-slate-50/70">
+            {/* Decorative map illustration */}
+            <svg
+              viewBox="0 0 420 220"
+              className="h-full w-full"
+              fill="none"
+            >
+              <path
+                d="M38 45 L90 25 L145 36 L171 62 L151 88 L124 94 L115 125 L90 148 L67 120 L51 86 Z"
+                fill="#cbd5e1"
+                opacity=".7"
+              />
+              <path
+                d="M157 120 L187 116 L205 138 L199 178 L180 204 L163 171 L150 145 Z"
+                fill="#cbd5e1"
+                opacity=".7"
+              />
+              <path
+                d="M225 36 L280 20 L343 34 L375 70 L344 96 L305 87 L286 113 L257 92 L232 70 Z"
+                fill="#cbd5e1"
+                opacity=".7"
+              />
+              <path
+                d="M285 110 L312 116 L323 157 L304 181 L282 151 Z"
+                fill="#cbd5e1"
+                opacity=".7"
+              />
+              <path
+                d="M349 160 L379 158 L390 177 L362 184 Z"
+                fill="#cbd5e1"
+                opacity=".7"
+              />
+
+              <circle cx="105" cy="82" r="13" fill="#f59e0b" opacity=".2" />
+              <circle cx="105" cy="82" r="6" fill="#f59e0b" />
+              <circle cx="290" cy="65" r="10" fill="#a1a1aa" opacity=".25" />
+              <circle cx="290" cy="65" r="4" fill="#a1a1aa" />
+              <circle cx="185" cy="145" r="9" fill="#a1a1aa" opacity=".25" />
+              <circle cx="185" cy="145" r="4" fill="#a1a1aa" />
+            </svg>
+
+            <div className="absolute bottom-5 left-5 rounded-xl bg-[#18181b] px-4 py-2.5 text-white shadow-lg">
+              <p className="text-[10px] text-zinc-400">
+                Top location
+              </p>
+              <p className="text-xs font-semibold">
+                Accra, Ghana
+              </p>
+              <p className="text-[10px] text-zinc-300">
+                1,245 customers
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-3 flex justify-between text-[10px] text-slate-500">
+            <span>Accra</span>
+            <span>Kumasi</span>
+            <span>Takoradi</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  );
+}
