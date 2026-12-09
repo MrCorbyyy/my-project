@@ -52,7 +52,8 @@ export default function Sidebar({ activeItem, onSelect }: SidebarProps) {
         />
       )}
 
-a      <aside
+
+      <aside
         className={`
           fixed inset-y-0 left-0 z-50 flex w-64 flex-col
           overflow-y-auto bg-[#1e1e22]

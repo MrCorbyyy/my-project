@@ -1,5 +1,4 @@
-import type { ElementType } from "react";
-
+import { useMemo, useState, type ElementType } from "react";
 import {
   AreaChart,
   Area,
@@ -12,7 +11,6 @@ import {
   Pie,
   Cell,
 } from "recharts";
-
 import {
   Wallet,
   ShoppingCart,
@@ -25,137 +23,56 @@ import {
   MapPin,
   ClipboardList,
   ChevronDown,
-  Headphones,
-  Watch,
-  Footprints,
-  Glasses,
 } from "lucide-react";
+import type { Category, Product } from "../data/products";
+import ProductImage from "../components/ProductImage";
+
+export interface RecentOrder {
+  name: string;
+  id: string;
+  amount: string;
+  status: "Completed" | "Processing" | "Pending";
+  initials: string;
+  color: string;
+}
 
 const revenueData = [
-  { day: "01 Dec", revenue: 1200 },
-  { day: "05 Dec", revenue: 3800 },
-  { day: "10 Dec", revenue: 2900 },
-  { day: "15 Dec", revenue: 6200 },
-  { day: "20 Dec", revenue: 5100 },
-  { day: "25 Dec", revenue: 6800 },
-  { day: "30 Dec", revenue: 5900 },
-  { day: "31 Dec", revenue: 8500 },
+  { day: "01 Dec", revenue: 1200, orders: 42 },
+  { day: "05 Dec", revenue: 3800, orders: 118 },
+  { day: "10 Dec", revenue: 2900, orders: 94 },
+  { day: "15 Dec", revenue: 6200, orders: 185 },
+  { day: "20 Dec", revenue: 5100, orders: 152 },
+  { day: "25 Dec", revenue: 6800, orders: 210 },
+  { day: "30 Dec", revenue: 5900, orders: 176 },
+  { day: "31 Dec", revenue: 8500, orders: 248 },
 ];
 
-const categoryData = [
-  { name: "Electronics", value: 38, color: "#f59e0b" },
-  { name: "Fashion", value: 24, color: "#fbbf24" },
-  { name: "Home & Living", value: 18, color: "#18181b" },
-  { name: "Beauty", value: 12, color: "#d4d4d8" },
-  { name: "Others", value: 8, color: "#e4e4e7" },
-];
+const categoryColors: Record<Category, string> = {
+  Drugs: "#f59e0b",
+  Creams: "#fbbf24",
+  Perfumes: "#18181b",
+  Groceries: "#a1a1aa",
+  Snacks: "#e4e4e7",
+};
 
-const products = [
-  {
-    name: "Wireless Headphones",
-    orders: "1,245",
-    revenue: "GH₵24,900",
-    growth: "+12%",
-    icon: Headphones,
-  },
-  {
-    name: "Smart Watch",
-    orders: "980",
-    revenue: "GH₵19,600",
-    growth: "+8%",
-    icon: Watch,
-  },
-  {
-    name: "Running Shoes",
-    orders: "764",
-    revenue: "GH₵15,280",
-    growth: "+5%",
-    icon: Footprints,
-  },
-  {
-    name: "Sunglasses",
-    orders: "620",
-    revenue: "GH₵12,400",
-    growth: "+3%",
-    icon: Glasses,
-  },
-];
-
-const orders = [
-  {
-    name: "Eric Mills",
-    id: "#12345",
-    amount: "GH₵120.00",
-    status: "Completed",
-    initials: "EM",
-    color: "bg-amber-100 text-amber-800",
-  },
-  {
-    name: "Ursula Aseye",
-    id: "#12344",
-    amount: "GH₵89.00",
-    status: "Processing",
-    initials: "UA",
-    color: "bg-orange-100 text-orange-700",
-  },
-  {
-    name: "Nana Kweku",
-    id: "#12343",
-    amount: "GH₵250.00",
-    status: "Completed",
-    initials: "NK",
-    color: "bg-rose-100 text-rose-700",
-  },
-  {
-    name: "Asante Richardda",
-    id: "#12342",
-    amount: "GH₵65.00",
-    status: "Pending",
-    initials: "AR",
-    color: "bg-pink-100 text-pink-700",
-  },
-];
-
-const stats = [
-  {
-    title: "Total Revenue",
-    value: "GH₵84,320",
-    change: "+12.5%",
-    description: "from last month",
-    icon: Wallet,
-    dark: true,
-  },
-  {
-    title: "Total Orders",
-    value: "2,568",
-    change: "+8.4%",
-    description: "from last month",
-    icon: ShoppingCart,
-  },
-  {
-    title: "New Customers",
-    value: "1,245",
-    change: "+16.2%",
-    description: "from last month",
-    icon: Users,
-  },
-  {
-    title: "Conversion Rate",
-    value: "3.6%",
-    change: "+0.8%",
-    description: "from last month",
-    icon: TrendingUp,
-  },
+const orderedCategories: Category[] = [
+  "Perfumes",
+  "Creams",
+  "Drugs",
+  "Groceries",
+  "Snacks",
 ];
 
 function SectionTitle({
   icon: Icon,
   title,
   action,
+  onAction,
 }: {
-  icon: React.ElementType;
+  icon: ElementType;
   title: string;
   action?: string;
+  onAction?: () => void;
 }) {
   return (
     <div className="mb-5 flex items-center justify-between">
@@ -165,7 +82,11 @@ function SectionTitle({
       </div>
 
       {action && (
-        <button className="flex items-center gap-1 text-xs font-medium text-slate-500 transition hover:text-amber-600">
+        <button
+          type="button"
+          onClick={onAction}
+          className="flex items-center gap-1 text-xs font-medium text-slate-500 transition hover:text-amber-600"
+        >
           {action}
           <ArrowUpRight size={13} />
         </button>
@@ -174,10 +95,103 @@ function SectionTitle({
   );
 }
 
-export default function Dashboard() {
+interface DashboardProps {
+  products: Product[];
+  recentOrders: RecentOrder[];
+  onNavigate?: (page: string) => void;
+}
+
+export default function Dashboard({
+  products,
+  recentOrders,
+  onNavigate,
+}: DashboardProps) {
+  const [chartMetric, setChartMetric] = useState<"revenue" | "orders">(
+    "revenue"
+  );
+
+  const totalRevenue = useMemo(
+    () => products.reduce((sum, p) => sum + p.price * p.sales, 0),
+    [products]
+  );
+
+  const totalUnitsSold = useMemo(
+    () => products.reduce((sum, p) => sum + p.sales, 0),
+    [products]
+  );
+
+  const lowStockCount = useMemo(
+    () => products.filter((p) => p.stock <= 15).length,
+    [products]
+  );
+
+  const categoryData = useMemo(() => {
+    const totals = new Map<Category, number>();
+    for (const cat of orderedCategories) {
+      totals.set(cat, 0);
+    }
+    for (const p of products) {
+      totals.set(p.category, (totals.get(p.category) ?? 0) + p.price * p.sales);
+    }
+
+    const grandTotal = Array.from(totals.values()).reduce((a, b) => a + b, 0);
+
+    return orderedCategories.map((cat) => {
+      const catRevenue = totals.get(cat) ?? 0;
+      const pct = grandTotal > 0 ? Math.round((catRevenue / grandTotal) * 100) : 0;
+      return {
+        name: cat,
+        value: pct,
+        revenue: catRevenue,
+        color: categoryColors[cat],
+      };
+    });
+  }, [products]);
+
+  const topSellingProducts = useMemo(
+    () => [...products].sort((a, b) => b.sales - a.sales).slice(0, 4),
+    [products]
+  );
+
+  const stats = [
+    {
+      title: "Total Revenue",
+      value: `GH₵${totalRevenue.toLocaleString()}`,
+      change: "+12.5%",
+      description: "across all categories",
+      icon: Wallet,
+      dark: true,
+    },
+    {
+      title: "Units Sold",
+      value: totalUnitsSold.toLocaleString(),
+      change: "+8.4%",
+      description: "across catalog",
+      icon: ShoppingCart,
+    },
+    {
+      title: "Active Products",
+      value: products.length.toString(),
+      change: `${lowStockCount} low/out`,
+      description: "in pharmacy store",
+      icon: Users,
+    },
+    {
+      title: "Conversion Rate",
+      value: "3.6%",
+      change: "+0.8%",
+      description: "from last month",
+      icon: TrendingUp,
+    },
+  ];
+
+  const compactSalesTotal =
+    totalRevenue >= 1000
+      ? `GH₵${(totalRevenue / 1000).toFixed(1)}k`
+      : `GH₵${totalRevenue.toLocaleString()}`;
+
   return (
     <div className="space-y-5">
-
       {/* Dashboard Heading */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
@@ -185,13 +199,17 @@ export default function Dashboard() {
             Sales Dashboard
           </h1>
           <p className="mt-1 text-xs text-slate-500">
-            Track your business performance and growth in real time.
+            Track your pharmacy performance across drugs, groceries, creams, snacks, and perfumes.
           </p>
         </div>
 
-        <button className="flex items-center justify-center gap-2 rounded-xl bg-[#18181b] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#27272a]">
+        <button
+          type="button"
+          onClick={() => onNavigate?.("POS Checkout")}
+          className="flex items-center justify-center gap-2 rounded-xl bg-[#18181b] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#27272a]"
+        >
           <Plus size={17} />
-          Generate Report
+          New POS Sale
         </button>
       </div>
 
@@ -225,6 +243,8 @@ export default function Dashboard() {
                 </div>
 
                 <button
+                  type="button"
+                  aria-label={`${stat.title} options`}
                   className={
                     stat.dark
                       ? "text-zinc-400 hover:text-white"
@@ -250,23 +270,15 @@ export default function Dashboard() {
               </div>
 
               <div className="relative z-10 mt-3 flex items-center gap-1.5">
-                <TrendingUp
-                  size={13}
-                  className="text-emerald-500"
-                />
+                <TrendingUp size={13} className="text-emerald-500" />
                 <span className="text-[11px] font-semibold text-emerald-500">
                   {stat.change}
                 </span>
-                <span
-                  className={`text-[10px] ${
-                    stat.dark ? "text-zinc-400" : "text-zinc-400"
-                  }`}
-                >
+                <span className="text-[10px] text-zinc-400">
                   {stat.description}
                 </span>
               </div>
 
-              {/* Decorative mini chart with area shadow */}
               <svg
                 className="pointer-events-none absolute bottom-6 right-3 h-12 w-24"
                 viewBox="0 0 100 45"
@@ -311,26 +323,41 @@ export default function Dashboard() {
 
       {/* Revenue Chart and Category Chart */}
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1.55fr_1fr]">
-
         {/* Revenue Overview */}
         <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <SectionTitle
-              icon={TrendingUp}
-              title="Revenue Overview"
-            />
+            <SectionTitle icon={TrendingUp} title="Revenue Overview" />
 
             <div className="flex items-center gap-2">
               <div className="flex rounded-full bg-zinc-100 p-1">
-                <button className="rounded-full bg-[#18181b] px-4 py-1.5 text-[11px] font-semibold text-white">
+                <button
+                  type="button"
+                  onClick={() => setChartMetric("revenue")}
+                  className={`rounded-full px-4 py-1.5 text-[11px] font-semibold transition ${
+                    chartMetric === "revenue"
+                      ? "bg-[#18181b] text-white"
+                      : "text-zinc-500 hover:text-zinc-900"
+                  }`}
+                >
                   Revenue
                 </button>
-                <button className="rounded-full px-4 py-1.5 text-[11px] text-zinc-500 hover:text-zinc-900">
+                <button
+                  type="button"
+                  onClick={() => setChartMetric("orders")}
+                  className={`rounded-full px-4 py-1.5 text-[11px] font-semibold transition ${
+                    chartMetric === "orders"
+                      ? "bg-[#18181b] text-white"
+                      : "text-zinc-500 hover:text-zinc-900"
+                  }`}
+                >
                   Orders
                 </button>
               </div>
 
-              <button className="flex items-center gap-2 rounded-full border border-slate-200 px-3 py-2 text-[11px] text-slate-600">
+              <button
+                type="button"
+                className="flex items-center gap-2 rounded-full border border-slate-200 px-3 py-2 text-[11px] text-slate-600"
+              >
                 This month
                 <ChevronDown size={13} />
               </button>
@@ -355,16 +382,8 @@ export default function Dashboard() {
                     x2="0"
                     y2="1"
                   >
-                    <stop
-                      offset="0%"
-                      stopColor="#f59e0b"
-                      stopOpacity={0.25}
-                    />
-                    <stop
-                      offset="95%"
-                      stopColor="#f59e0b"
-                      stopOpacity={0}
-                    />
+                    <stop offset="0%" stopColor="#f59e0b" stopOpacity={0.25} />
+                    <stop offset="95%" stopColor="#f59e0b" stopOpacity={0} />
                   </linearGradient>
                 </defs>
 
@@ -385,13 +404,17 @@ export default function Dashboard() {
                   tick={{ fontSize: 10, fill: "#94a3b8" }}
                   axisLine={false}
                   tickLine={false}
-                  tickFormatter={(value) => `₵${value / 1000}k`}
+                  tickFormatter={(value) =>
+                    chartMetric === "revenue" ? `₵${value / 1000}k` : `${value}`
+                  }
                 />
 
                 <Tooltip
                   formatter={(value) => [
-                    `GH₵${Number(value).toLocaleString()}`,
-                    "Revenue",
+                    chartMetric === "revenue"
+                      ? `GH₵${Number(value).toLocaleString()}`
+                      : `${Number(value).toLocaleString()} orders`,
+                    chartMetric === "revenue" ? "Revenue" : "Orders",
                   ]}
                   contentStyle={{
                     borderRadius: "10px",
@@ -406,7 +429,7 @@ export default function Dashboard() {
 
                 <Area
                   type="monotone"
-                  dataKey="revenue"
+                  dataKey={chartMetric}
                   stroke="#e59e1b"
                   strokeWidth={2.5}
                   fill="url(#revenueGradient)"
@@ -425,12 +448,12 @@ export default function Dashboard() {
         {/* Sales by Category */}
         <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
           <div className="flex items-center justify-between">
-            <SectionTitle
-              icon={ShoppingCart}
-              title="Sales by Category"
-            />
+            <SectionTitle icon={ShoppingCart} title="Sales by Category" />
 
-            <button className="mb-5 flex items-center gap-1 rounded-full border border-slate-200 px-3 py-2 text-[11px] text-slate-600">
+            <button
+              type="button"
+              className="mb-5 flex items-center gap-1 rounded-full border border-slate-200 px-3 py-2 text-[11px] text-slate-600"
+            >
               This month
               <ChevronDown size={13} />
             </button>
@@ -450,25 +473,18 @@ export default function Dashboard() {
                     stroke="none"
                   >
                     {categoryData.map((entry) => (
-                      <Cell
-                        key={entry.name}
-                        fill={entry.color}
-                      />
+                      <Cell key={entry.name} fill={entry.color} />
                     ))}
                   </Pie>
-                  <Tooltip
-                    formatter={(value) => [`${value}%`, "Sales"]}
-                  />
+                  <Tooltip formatter={(value) => [`${value}%`, "Share"]} />
                 </PieChart>
               </ResponsiveContainer>
 
               <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-                <span className="text-xl font-bold text-slate-900">
-                  GH₵84.3k
+                <span className="text-lg font-bold text-slate-900">
+                  {compactSalesTotal}
                 </span>
-                <span className="text-[10px] text-slate-400">
-                  Total Sales
-                </span>
+                <span className="text-[10px] text-slate-400">Total Sales</span>
               </div>
             </div>
 
@@ -483,9 +499,7 @@ export default function Dashboard() {
                       className="h-2.5 w-2.5 rounded-full"
                       style={{ backgroundColor: category.color }}
                     />
-                    <span className="text-slate-600">
-                      {category.name}
-                    </span>
+                    <span className="text-slate-600">{category.name}</span>
                   </div>
                   <span className="font-medium text-slate-700">
                     {category.value}%
@@ -499,50 +513,64 @@ export default function Dashboard() {
 
       {/* Bottom Dashboard Sections */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-[1.25fr_1fr_0.95fr]">
-
         {/* Top Selling Products */}
         <div className="overflow-hidden rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
           <SectionTitle
             icon={Package}
             title="Top Selling Products"
             action="View All"
+            onAction={() => onNavigate?.("Products")}
           />
 
-          <div className="grid grid-cols-[minmax(0,1fr)_55px_85px_45px] gap-2 border-b border-slate-100 pb-3 text-[10px] text-slate-400">
+          <div className="grid grid-cols-[minmax(0,1fr)_52px_85px_52px] gap-2 border-b border-slate-100 pb-3 text-[10px] text-slate-400">
             <span>Product</span>
-            <span>Orders</span>
+            <span>Sold</span>
             <span>Revenue</span>
-            <span>Growth</span>
+            <span>Stock</span>
           </div>
 
           <div className="divide-y divide-slate-50">
-            {products.map((product) => {
-              const Icon = product.icon;
+            {topSellingProducts.map((product) => {
+              const itemRevenue = product.price * product.sales;
 
               return (
                 <div
-                  key={product.name}
-                  className="grid grid-cols-[minmax(0,1fr)_55px_85px_45px] items-center gap-2 py-4"
+                  key={product.id}
+                  className="grid grid-cols-[minmax(0,1fr)_52px_85px_52px] items-center gap-2 py-3.5"
                 >
-                  <div className="flex min-w-0 items-center gap-2">
-                    <div className="rounded-lg bg-zinc-100 p-2 text-zinc-700">
-                      <Icon size={15} />
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <div className="h-8 w-8 shrink-0 overflow-hidden rounded-lg bg-zinc-100 p-0.5">
+                      <ProductImage
+                        src={product.image}
+                        alt={product.name}
+                        iconKey={product.iconKey}
+                        iconSize={14}
+                        className="h-full w-full object-contain"
+                      />
                     </div>
                     <span className="truncate text-[11px] font-medium text-slate-700">
                       {product.name}
                     </span>
                   </div>
 
-                  <span className="text-[10px] text-slate-600">
-                    {product.orders}
+                  <span className="text-[10px] tabular-nums text-slate-600">
+                    {product.sales.toLocaleString()}
                   </span>
 
-                  <span className="text-[10px] text-slate-600">
-                    {product.revenue}
+                  <span className="text-[10px] font-medium tabular-nums text-slate-700">
+                    GH₵{itemRevenue.toLocaleString()}
                   </span>
 
-                  <span className="text-[10px] font-semibold text-emerald-600">
-                    {product.growth}
+                  <span
+                    className={`text-[10px] font-semibold tabular-nums ${
+                      product.stock === 0
+                        ? "text-rose-600"
+                        : product.stock <= 15
+                        ? "text-amber-600"
+                        : "text-emerald-600"
+                    }`}
+                  >
+                    {product.stock} left
                   </span>
                 </div>
               );
@@ -556,10 +584,11 @@ export default function Dashboard() {
             icon={ClipboardList}
             title="Recent Orders"
             action="View All"
+            onAction={() => onNavigate?.("POS Checkout")}
           />
 
           <div className="space-y-4">
-            {orders.map((order) => (
+            {recentOrders.map((order) => (
               <div
                 key={order.id}
                 className="flex items-center justify-between gap-2"
@@ -575,7 +604,7 @@ export default function Dashboard() {
                     <p className="truncate text-xs font-medium text-slate-800">
                       {order.name}
                     </p>
-                    <p className="text-[10px] text-slate-400">
+                    <p className="font-mono text-[10px] text-slate-400">
                       {order.id}
                     </p>
                   </div>
@@ -606,24 +635,19 @@ export default function Dashboard() {
         {/* Customers by Location */}
         <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm lg:col-span-2 xl:col-span-1">
           <div className="flex items-center justify-between">
-            <SectionTitle
-              icon={MapPin}
-              title="Customers by Location"
-            />
+            <SectionTitle icon={MapPin} title="Customers by Location" />
 
-            <button className="mb-5 flex items-center gap-1 rounded-full border border-slate-200 px-3 py-2 text-[11px] text-slate-600">
+            <button
+              type="button"
+              className="mb-5 flex items-center gap-1 rounded-full border border-slate-200 px-3 py-2 text-[11px] text-slate-600"
+            >
               This month
               <ChevronDown size={13} />
             </button>
           </div>
 
           <div className="relative flex h-[190px] items-center justify-center overflow-hidden rounded-xl bg-slate-50/70">
-            {/* Decorative map illustration */}
-            <svg
-              viewBox="0 0 420 220"
-              className="h-full w-full"
-              fill="none"
-            >
+            <svg viewBox="0 0 420 220" className="h-full w-full" fill="none">
               <path
                 d="M38 45 L90 25 L145 36 L171 62 L151 88 L124 94 L115 125 L90 148 L67 120 L51 86 Z"
                 fill="#cbd5e1"
@@ -659,15 +683,9 @@ export default function Dashboard() {
             </svg>
 
             <div className="absolute bottom-5 left-5 rounded-xl bg-[#18181b] px-4 py-2.5 text-white shadow-lg">
-              <p className="text-[10px] text-zinc-400">
-                Top location
-              </p>
-              <p className="text-xs font-semibold">
-                Accra, Ghana
-              </p>
-              <p className="text-[10px] text-zinc-300">
-                1,245 customers
-              </p>
+              <p className="text-[10px] text-zinc-400">Top location</p>
+              <p className="text-xs font-semibold">Accra, Ghana</p>
+              <p className="text-[10px] text-zinc-300">1,245 customers</p>
             </div>
           </div>
 
@@ -678,7 +696,6 @@ export default function Dashboard() {
           </div>
         </div>
       </div>
-
     </div>
   );
 }
