@@ -31,6 +31,7 @@ import {
   type ProductStatus,
 } from "../data/products";
 import { productIconMap, productImageMap } from "../data/productIcons";
+import ProductImage from "../components/ProductImage";
 
 function StatusBadge({ status }: { status: ProductStatus }) {
   const styles: Record<ProductStatus, string> = {
@@ -56,6 +57,7 @@ interface ProductFormState {
   category: Category;
   price: string;
   stock: string;
+  taxable: boolean;
   iconKey: IconKey;
 }
 
@@ -64,10 +66,11 @@ const emptyForm: ProductFormState = {
   variant: "",
   sku: "",
   barcode: "",
-  category: "Electronics",
+  category: "Drugs",
   price: "",
   stock: "",
-  iconKey: "headphones",
+  taxable: false,
+  iconKey: "pill",
 };
 
 interface ProductsProps {
@@ -175,6 +178,7 @@ export default function Products({ products, setProducts }: ProductsProps) {
       category: product.category,
       price: String(product.price),
       stock: String(product.stock),
+      taxable: product.taxable,
       iconKey: product.iconKey,
     });
     setModalOpen(true);
@@ -194,12 +198,13 @@ export default function Products({ products, setProducts }: ProductsProps) {
             ? {
                 ...item,
                 name: form.name.trim(),
-                variant: form.variant.trim() || "Standard Edition",
+                variant: form.variant.trim() || "Standard Pack",
                 sku: form.sku.trim().toUpperCase(),
                 barcode: form.barcode.trim(),
                 category: form.category,
                 price: parsedPrice,
                 stock: parsedStock,
+                taxable: form.taxable,
                 iconKey: form.iconKey,
                 image: productImageMap[form.iconKey],
               }
@@ -210,13 +215,14 @@ export default function Products({ products, setProducts }: ProductsProps) {
       const newProduct: Product = {
         id: String(Date.now()),
         name: form.name.trim(),
-        variant: form.variant.trim() || "Standard Edition",
+        variant: form.variant.trim() || "Standard Pack",
         sku: form.sku.trim().toUpperCase(),
         barcode: form.barcode.trim(),
         category: form.category,
         price: parsedPrice,
         stock: parsedStock,
         sales: 0,
+        taxable: form.taxable,
         iconKey: form.iconKey,
         image: productImageMap[form.iconKey],
       };
@@ -544,11 +550,15 @@ export default function Products({ products, setProducts }: ProductsProps) {
                     >
                       <td className="px-5 py-3.5">
                         <div className="flex items-center gap-3">
-                          <img
-                            src={product.image}
-                            alt={product.name}
-                            className="h-10 w-10 shrink-0 rounded-xl bg-[#f5f5f7] object-cover ring-1 ring-zinc-200/70"
-                          />
+                          <div className="h-10 w-10 shrink-0 overflow-hidden rounded-xl bg-zinc-100/80 ring-1 ring-zinc-200/70">
+                            <ProductImage
+                              src={product.image}
+                              alt={product.name}
+                              iconKey={product.iconKey}
+                              iconSize={16}
+                              className="h-full w-full object-contain"
+                            />
+                          </div>
                           <div className="min-w-0">
                             <p className="truncate text-xs font-semibold text-zinc-900">
                               {product.name}
@@ -638,88 +648,62 @@ export default function Products({ products, setProducts }: ProductsProps) {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {filteredProducts.map((product) => {
             const status = getProductStatus(product.stock);
-            const stockPercent = Math.min(100, (product.stock / 60) * 100);
 
             return (
               <div
                 key={product.id}
-                className="flex flex-col justify-between overflow-hidden rounded-2xl border border-zinc-200/70 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+                className="flex flex-col justify-between overflow-hidden rounded-2xl border border-zinc-200/70 bg-white p-3.5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
               >
                 <div>
-                  <div className="relative h-36 w-full overflow-hidden rounded-xl bg-[#f5f5f7]">
-                    <img
+                  <div className="relative h-44 w-full overflow-hidden rounded-xl bg-zinc-100/80 p-2">
+                    <ProductImage
                       src={product.image}
                       alt={product.name}
-                      className="h-full w-full object-cover"
+                      iconKey={product.iconKey}
+                      iconSize={32}
+                      className="h-full w-full object-contain"
                     />
                     <div className="absolute right-2.5 top-2.5">
                       <StatusBadge status={status} />
                     </div>
                   </div>
 
-                  <div className="mt-4">
-                    <div className="flex items-center justify-between gap-2">
-                      <h3 className="truncate text-sm font-semibold text-zinc-900">
-                        {product.name}
-                      </h3>
-                      <span className="font-mono text-[10px] text-zinc-400">
-                        {product.sku}
+                  <div className="mt-3.5">
+                    <h3 className="truncate text-sm font-semibold text-zinc-900">
+                      {product.name}
+                    </h3>
+                    <div className="mt-1.5 flex items-center justify-between gap-2">
+                      <span className="rounded-lg bg-zinc-100 px-2 py-0.5 text-[10px] font-medium text-zinc-600">
+                        {product.category}
+                      </span>
+                      <span className="text-[11px] font-medium text-zinc-500">
+                        {product.stock} in stock
                       </span>
                     </div>
-                    <p className="mt-0.5 truncate text-xs text-zinc-500">
-                      {product.variant}
-                    </p>
-                    <p className="mt-1 font-mono text-[10px] text-zinc-400">
-                      Barcode: {product.barcode}
-                    </p>
                   </div>
                 </div>
 
-                <div className="mt-5 space-y-3 border-t border-zinc-100 pt-4">
-                  <div className="flex items-center justify-between">
-                    <span className="rounded-lg bg-zinc-100 px-2.5 py-1 text-[10px] font-medium text-zinc-600">
-                      {product.category}
-                    </span>
-                    <span className="text-base font-bold text-zinc-900">
-                      GH₵{product.price.toLocaleString()}
-                    </span>
-                  </div>
+                <div className="mt-3.5 flex items-center justify-between border-t border-zinc-100 pt-3">
+                  <span className="text-base font-bold text-zinc-900">
+                    GH₵{product.price.toLocaleString()}
+                  </span>
 
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between text-[11px] text-zinc-500">
-                      <span>Stock: {product.stock} units</span>
-                      <span>{product.sales.toLocaleString()} sold</span>
-                    </div>
-                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-zinc-100">
-                      <div
-                        className={`h-full rounded-full ${
-                          product.stock === 0
-                            ? "bg-rose-500"
-                            : product.stock <= 15
-                            ? "bg-amber-500"
-                            : "bg-[#18181b]"
-                        }`}
-                        style={{ width: `${stockPercent}%` }}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-end gap-1.5 pt-1">
+                  <div className="flex items-center gap-1">
                     <button
                       type="button"
                       onClick={() => openEditModal(product)}
-                      className="flex items-center gap-1.5 rounded-lg border border-zinc-200 px-3 py-1.5 text-[11px] font-medium text-zinc-700 transition hover:bg-zinc-50"
+                      aria-label={`Edit ${product.name}`}
+                      className="rounded-lg border border-zinc-200 p-1.5 text-zinc-600 transition hover:bg-zinc-50 hover:text-zinc-900"
                     >
-                      <Pencil size={12} />
-                      Edit
+                      <Pencil size={13} />
                     </button>
                     <button
                       type="button"
                       onClick={() => handleDeleteProduct(product.id)}
-                      className="flex items-center gap-1.5 rounded-lg border border-zinc-200 px-3 py-1.5 text-[11px] font-medium text-rose-600 transition hover:border-rose-200 hover:bg-rose-50"
+                      aria-label={`Delete ${product.name}`}
+                      className="rounded-lg border border-zinc-200 p-1.5 text-rose-600 transition hover:border-rose-200 hover:bg-rose-50"
                     >
-                      <Trash2 size={12} />
-                      Delete
+                      <Trash2 size={13} />
                     </button>
                   </div>
                 </div>
@@ -819,9 +803,14 @@ export default function Products({ products, setProducts }: ProductsProps) {
                   </label>
                   <select
                     value={form.category}
-                    onChange={(e) =>
-                      setForm({ ...form, category: e.target.value as Category })
-                    }
+                    onChange={(e) => {
+                      const nextCat = e.target.value as Category;
+                      setForm({
+                        ...form,
+                        category: nextCat,
+                        taxable: nextCat !== "Drugs",
+                      });
+                    }}
                     className="w-full rounded-xl border border-zinc-200 bg-zinc-50/70 px-2.5 py-2.5 text-xs text-zinc-900 outline-none focus:border-amber-500"
                   >
                     {categories
@@ -866,9 +855,21 @@ export default function Products({ products, setProducts }: ProductsProps) {
                 </div>
               </div>
 
+              <label className="flex items-center justify-between rounded-xl border border-zinc-200 bg-zinc-50/70 px-3.5 py-2.5 text-xs text-zinc-700">
+                <span>Apply Tax (12.5% VAT) at checkout</span>
+                <input
+                  type="checkbox"
+                  checked={form.taxable}
+                  onChange={(e) =>
+                    setForm({ ...form, taxable: e.target.checked })
+                  }
+                  className="h-4 w-4 accent-[#18181b]"
+                />
+              </label>
+
               <div>
                 <label className="mb-1.5 block text-[11px] font-medium text-zinc-700">
-                  Product Icon
+                  Product Image Preset
                 </label>
                 <div className="grid grid-cols-5 gap-2">
                   {(Object.keys(productIconMap) as IconKey[]).map((key) => {
