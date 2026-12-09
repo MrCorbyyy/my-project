@@ -1,22 +1,66 @@
-
 import { useState } from "react";
 import Sidebar from "./components/layout/Sidebar";
 import Header from "./components/layout/Header";
-import Dashboard from "./pages/Dashboard";
+import Dashboard, { type RecentOrder } from "./pages/Dashboard";
 import Products from "./pages/Products";
 import PosCheckout from "./pages/PosCheckout";
 import { initialProducts, type Product } from "./data/products";
 
+const initialOrders: RecentOrder[] = [
+  {
+    name: "Eric Mills",
+    id: "#12345",
+    amount: "GH₵120.00",
+    status: "Completed",
+    initials: "EM",
+    color: "bg-amber-100 text-amber-800",
+  },
+  {
+    name: "Ursula Aseye",
+    id: "#12344",
+    amount: "GH₵89.00",
+    status: "Processing",
+    initials: "UA",
+    color: "bg-orange-100 text-orange-700",
+  },
+  {
+    name: "Nana Kweku",
+    id: "#12343",
+    amount: "GH₵250.00",
+    status: "Completed",
+    initials: "NK",
+    color: "bg-rose-100 text-rose-700",
+  },
+  {
+    name: "Asante Richardda",
+    id: "#12342",
+    amount: "GH₵65.00",
+    status: "Pending",
+    initials: "AR",
+    color: "bg-pink-100 text-pink-700",
+  },
+];
+
 function App() {
   const [activePage, setActivePage] = useState("Dashboard");
   const [products, setProducts] = useState<Product[]>(initialProducts);
+  const [recentOrders, setRecentOrders] =
+    useState<RecentOrder[]>(initialOrders);
 
   function handleCompleteSale(
-    soldItems: { productId: string; quantity: number }[]
+    soldItems: { productId: string; quantity: number }[],
+    saleMeta?: {
+      receiptNumber: string;
+      total: number;
+      paymentMethod: string;
+    }
   ) {
     const soldMap = new Map<string, number>();
     for (const item of soldItems) {
-      soldMap.set(item.productId, (soldMap.get(item.productId) ?? 0) + item.quantity);
+      soldMap.set(
+        item.productId,
+        (soldMap.get(item.productId) ?? 0) + item.quantity
+      );
     }
 
     setProducts((prev) =>
@@ -30,6 +74,20 @@ function App() {
         };
       })
     );
+
+    if (saleMeta) {
+      setRecentOrders((prev) => [
+        {
+          name: `Walk-in · ${saleMeta.paymentMethod}`,
+          id: saleMeta.receiptNumber,
+          amount: `GH₵${saleMeta.total.toFixed(2)}`,
+          status: "Completed",
+          initials: "WK",
+          color: "bg-amber-100 text-amber-800",
+        },
+        ...prev.slice(0, 3),
+      ]);
+    }
   }
 
   return (
@@ -56,7 +114,11 @@ function App() {
               ) : activePage === "Products" ? (
                 <Products products={products} setProducts={setProducts} />
               ) : activePage === "Dashboard" ? (
-                <Dashboard />
+                <Dashboard
+                  products={products}
+                  recentOrders={recentOrders}
+                  onNavigate={setActivePage}
+                />
               ) : (
                 <div className="flex h-full min-h-[360px] flex-col items-center justify-center rounded-2xl border border-dashed border-zinc-200 bg-[#fafafa] p-8 text-center">
                   <h2 className="text-lg font-bold text-zinc-900">
