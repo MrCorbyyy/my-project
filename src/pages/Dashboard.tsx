@@ -101,6 +101,59 @@ interface DashboardProps {
   onNavigate?: (page: string) => void;
 }
 
+const dateRangeOptions = [
+  "This month",
+  "Last month",
+  "Last 7 days",
+  "This year",
+] as const;
+
+type DateRange = (typeof dateRangeOptions)[number];
+
+const yearlyRevenueData = [
+  { day: "Jan", revenue: 14500, orders: 420 },
+  { day: "Feb", revenue: 13200, orders: 398 },
+  { day: "Mar", revenue: 16800, orders: 455 },
+  { day: "Apr", revenue: 15400, orders: 438 },
+  { day: "May", revenue: 17900, orders: 482 },
+  { day: "Jun", revenue: 19300, orders: 521 },
+  { day: "Jul", revenue: 21100, orders: 564 },
+  { day: "Aug", revenue: 19800, orders: 538 },
+  { day: "Sep", revenue: 22400, orders: 592 },
+  { day: "Oct", revenue: 23600, orders: 615 },
+  { day: "Nov", revenue: 24800, orders: 648 },
+  { day: "Dec", revenue: 27200, orders: 704 },
+];
+
+function DateRangeSelect({
+  value,
+  onChange,
+}: {
+  value: DateRange;
+  onChange: (value: DateRange) => void;
+}) {
+  return (
+    <div className="relative">
+      <select
+        aria-label="Dashboard date range"
+        value={value}
+        onChange={(event) => onChange(event.target.value as DateRange)}
+        className="appearance-none rounded-full border border-slate-200 bg-white py-2 pl-3 pr-8 text-[11px] text-slate-600 outline-none transition focus:border-amber-400 focus:ring-2 focus:ring-amber-100"
+      >
+        {dateRangeOptions.map((option) => (
+          <option key={option} value={option}>
+            {option}
+          </option>
+        ))}
+      </select>
+      <ChevronDown
+        size={13}
+        className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-500"
+      />
+    </div>
+  );
+}
+
 export default function Dashboard({
   products,
   recentOrders,
@@ -109,6 +162,7 @@ export default function Dashboard({
   const [chartMetric, setChartMetric] = useState<"revenue" | "orders">(
     "revenue"
   );
+  const [dateRange, setDateRange] = useState<DateRange>("This month");
 
   const totalRevenue = useMemo(
     () => products.reduce((sum, p) => sum + p.price * p.sales, 0),
@@ -185,14 +239,45 @@ export default function Dashboard({
     },
   ];
 
+  const periodSalesScale =
+    dateRange === "Last month"
+      ? 0.82
+      : dateRange === "Last 7 days"
+      ? 0.24
+      : dateRange === "This year"
+      ? 11.2
+      : 1;
+
+  const revenueChartData = useMemo(() => {
+    if (dateRange === "Last 7 days") return revenueData.slice(-3);
+    if (dateRange === "Last month") {
+      return revenueData.map((item) => ({
+        ...item,
+        revenue: Math.round(item.revenue * 0.82),
+        orders: Math.round(item.orders * 0.84),
+      }));
+    }
+    if (dateRange === "This year") return yearlyRevenueData;
+    return revenueData;
+  }, [dateRange]);
+
   const compactSalesTotal =
-    totalRevenue >= 1000
-      ? `GH₵${(totalRevenue / 1000).toFixed(1)}k`
-      : `GH₵${totalRevenue.toLocaleString()}`;
+    totalRevenue * periodSalesScale >= 1000
+      ? `GH₵${(totalRevenue * periodSalesScale / 1000).toFixed(1)}k`
+      : `GH₵${(totalRevenue * periodSalesScale).toLocaleString()}`;
+
+  const dateRangeSubtitle =
+    dateRange === "This month"
+      ? "Total revenue and orders from 01 Dec - 31 Dec 2026"
+      : dateRange === "Last month"
+      ? "Total revenue and orders from 01 Nov - 30 Nov 2026"
+      : dateRange === "Last 7 days"
+      ? "Total revenue and orders from 25 Dec - 31 Dec 2026"
+      : "Total revenue and orders for Jan - Dec 2026";
 
   return (
     <div className="space-y-5">
-      {/* Dashboard Heading */}
+      
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">
@@ -202,18 +287,9 @@ export default function Dashboard({
             Track your pharmacy performance across drugs, groceries, creams, snacks, and perfumes.
           </p>
         </div>
-
-        <button
-          type="button"
-          onClick={() => onNavigate?.("POS Checkout")}
-          className="flex items-center justify-center gap-2 rounded-xl bg-[#18181b] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#27272a]"
-        >
-          <Plus size={17} />
-          New POS Sale
-        </button>
       </div>
 
-      {/* Statistics Cards */}
+    
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {stats.map((stat, index) => {
           const Icon = stat.icon;
@@ -354,24 +430,21 @@ export default function Dashboard({
                 </button>
               </div>
 
-              <button
-                type="button"
-                className="flex items-center gap-2 rounded-full border border-slate-200 px-3 py-2 text-[11px] text-slate-600"
-              >
-                This month
-                <ChevronDown size={13} />
-              </button>
+              <DateRangeSelect
+                value={dateRange}
+                onChange={setDateRange}
+              />
             </div>
           </div>
 
           <p className="-mt-3 mb-4 text-[10px] text-slate-400">
-            Total revenue and orders from 01 Dec - 31 Dec 2026
+            {dateRangeSubtitle}
           </p>
 
           <div className="h-[230px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart
-                data={revenueData}
+                data={revenueChartData}
                 margin={{ top: 20, right: 10, left: -20, bottom: 0 }}
               >
                 <defs>
@@ -445,18 +518,13 @@ export default function Dashboard({
           </div>
         </div>
 
-        {/* Sales by Category */}
         <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
           <div className="flex items-center justify-between">
             <SectionTitle icon={ShoppingCart} title="Sales by Category" />
 
-            <button
-              type="button"
-              className="mb-5 flex items-center gap-1 rounded-full border border-slate-200 px-3 py-2 text-[11px] text-slate-600"
-            >
-              This month
-              <ChevronDown size={13} />
-            </button>
+            <div className="mb-5">
+              <DateRangeSelect value={dateRange} onChange={setDateRange} />
+            </div>
           </div>
 
           <div className="flex flex-col items-center justify-center gap-5 sm:flex-row">
@@ -511,9 +579,9 @@ export default function Dashboard({
         </div>
       </div>
 
-      {/* Bottom Dashboard Sections */}
+      
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-[1.25fr_1fr_0.95fr]">
-        {/* Top Selling Products */}
+      
         <div className="overflow-hidden rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
           <SectionTitle
             icon={Package}
@@ -632,18 +700,14 @@ export default function Dashboard({
           </div>
         </div>
 
-        {/* Customers by Location */}
+      
         <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm lg:col-span-2 xl:col-span-1">
           <div className="flex items-center justify-between">
             <SectionTitle icon={MapPin} title="Customers by Location" />
 
-            <button
-              type="button"
-              className="mb-5 flex items-center gap-1 rounded-full border border-slate-200 px-3 py-2 text-[11px] text-slate-600"
-            >
-              This month
-              <ChevronDown size={13} />
-            </button>
+            <div className="mb-5">
+              <DateRangeSelect value={dateRange} onChange={setDateRange} />
+            </div>
           </div>
 
           <div className="relative flex h-[190px] items-center justify-center overflow-hidden rounded-xl bg-slate-50/70">
